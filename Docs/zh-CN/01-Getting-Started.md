@@ -109,7 +109,7 @@ ThirdPersonClaim->MemberShotClass = UMyThirdPersonShot::StaticClass();
 
 ## 第四步：添加第二个相机模式（以瞄准为例）
 
-不需要注销主相机，也不需要在运行时修改 Priority。直接添加第二个静态优先级更高的 Claim，并令其以具名原因初始处于 StandDown 状态：
+为角色添加按需开启的次级相机模式（如越肩瞄准）并保持待机零求值开销（`Cold` 待机）时，可挂载第二个 `Priority` 更高（`120 > 100`）的 Claim，并令其以具名原因初始处于 StandDown 状态（在多个活跃相机间按玩法权重竞争时，也可在运行时动态读写 `Priority` —— 详见 [03 — Claim 与生命周期](03-Claims-and-Lifecycle.md#2-优先级priority与平局决胜)）：
 
 - **Priority**：`120`
 - **Start Stood Down**：`true`

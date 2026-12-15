@@ -16,10 +16,10 @@ Keep these three concerns strictly separated across your entire codebase:
 2. **Competition = Stand-Down / Engage (`StandDown` / `Engage` + `bStandDownUnlessLocallyPossessed`)**
    - Toggle temporary modes (aiming, cockpit view, dialogue close-up, trigger zones, broadcast mode) with `Engage(Reason)` and `StandDown(Reason)`.
    - Always prefer named `FName` reasons (`StandDown(TEXT("NotAiming"))`, `StandDown(TEXT("InventoryOpen"))`, plus `StartStandDownReason` when `bStartStoodDown = true`). Reasons form an **idempotent set** (`AddUnique` / `Remove`), so each system safely asserts and releases its own token without clobbering others.
-3. **Ranking = Static Priority Bands (`Priority`)**
-   - Author `Priority` once in C++ defaults or Blueprint class defaults. **Do not mutate `Priority` at runtime to switch cameras.**
+3. **Ranking = Live Priority Arbitration (`Priority`)**
+   - `AOCFManager` reads `Priority` live every frame (supporting both fixed priority bands and runtime dynamic scoring; OCF itself never modifies `Priority`). Note that lowering `Priority` alone leaves a Claim evaluated every frame and does not restamp `ActivationOrder` — pair with `StandDown` / `Engage` when turning an inactive camera off (see [03 — Claims & Lifecycle](03-Claims-and-Lifecycle.md#2-priority--tie-breaking)).
 
-### Recommended Priority Band Table
+### Example Priority Band Table
 
 Define one shared priority header or DataTable for your project:
 
@@ -100,7 +100,7 @@ Keep three clean namespaces under your project prefix:
 
 | Anti-Pattern | Why It Breaks | Do This Instead |
 |---|---|---|
-| Mutating `Claim->Priority` at runtime to turn cameras on/off | Mixes ranking with availability; hides evaluation cost (`Warm` vs `Cold`); causes subtle priority leaks | Keep `Priority` static; use `StandDown(Reason)` / `Engage(Reason)` |
+| Lowering `Claim->Priority` expecting an inactive camera to stop evaluating | A low-Priority Claim remains `Candidate`: it still evaluates every frame (requiring valid target data), can still win if nothing higher is active, and writing `Priority` does not restamp `ActivationOrder` | Drive `Priority` dynamically when ranking active competitors, and use `StandDown(Reason)` / `Engage(Reason)` when a camera should step out of competition or rest in `Cold` standby |
 | Registering / unregistering Claims every time the player aims or toggles cockpit | Unnecessary residency churn; breaks single-residency assumptions and loses clean standby control | Keep `bAutoRegisterOnBeginPlay = true`; toggle with `StandDown` / `Engage` |
 | Setting `MemberShotClass` to a bare C++ `UOCF*Shot` class | Bare C++ Shot classes have `PoseSolver = nullptr` and fail Editor Data Validation | Assign `BP_OCF*Shot` presets or your own assembled Shot subclass |
 | Putting `Warm` standby on dozens of parked vehicles or distant zone cameras | Wastes CPU evaluating cameras the player is nowhere near | Keep `StandbyMode = Cold` (default) everywhere except a few deliberate handoff cameras |

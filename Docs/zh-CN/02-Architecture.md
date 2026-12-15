@@ -13,7 +13,7 @@
 | 层级 | 基类 | 职责 |
 |---|---|---|
 | **裁决中枢** | `AOCFManager`（`APlayerCameraManager`） | 维护驻留的 Claim 候选集、每帧更新参与状态、收集每个 Claim 唯一的一份 Proposal、选举 Winner、执行 Claim-to-Claim 过渡混合、写出最终 POV 与缓存后处理，并管理外部接管。 |
-| **相机意图** | `UOCFCameraClaim`（`UActorComponent`） | Manager 唯一可见的 Candidate 单元。持有 `ClaimIdentityTag`、静态 `Priority`、`ActivationOrder`、`CandidateStatus`、`RequiredDirectorModeTag`、`StandbyMode`、`BlendPolicy` 以及帧输入（`AddAimInput` / `AddImpulse`）。内部驱动单个或多个成员 Shot，并收束为**每帧至多一份 `FOCFProposal`**。 |
+| **相机意图** | `UOCFCameraClaim`（`UActorComponent`） | Manager 唯一可见的 Candidate 单元。持有 `ClaimIdentityTag`、每帧实时读取的 `Priority`、`ActivationOrder`、`CandidateStatus`、`RequiredDirectorModeTag`、`StandbyMode`、`BlendPolicy` 以及帧输入（`AddAimInput` / `AddImpulse`）。内部驱动单个或多个成员 Shot，并收束为**每帧至多一份 `FOCFProposal`**。 |
 | **镜头表达** | `UOCFShot`（`UObject`） | 纯粹的表达与求解叶子。持有 `ShotIdentityTag`、镜头默认参数（`DefaultFOV`、`DefaultAspectRatio`、`DefaultProjectionMode` 等）以及固定的 **Pose → Noise → Finalize** 求解管线与 `Extensions`。永不直接注册进 `AOCFManager`。 |
 
 ### 创作边界（C++ vs Blueprint）
@@ -31,7 +31,7 @@ OCF 把业务中容易混为一谈的三个问题拆成三条正交机制：
 |---|---|---|
 | **这个相机是否存在？** | **注册（Registration）**（`bAutoRegisterOnBeginPlay`、`RegisterWithManager` / `UnregisterFromManager` / `SelfEvict`） | 严格跟随宿主生命周期（`BeginPlay` → `EndPlay`）。 |
 | **它此刻是否参与竞争？** | **参与轴（Participation）**（`StandDown(Reason)` / `Engage(Reason)`、`bStandDownUnlessLocallyPossessed`、`HasGameplayReason()`、`UOCFDirectorAsset`） | 运行期动态玩法状态。 |
-| **多个竞争者如何排序？** | **优先级（Priority）** + **激活序号（ActivationOrder）** | `Priority` 为静态配置；同优先级由 `ActivationOrder` 确定性决胜（后进入者赢）。 |
+| **多个竞争者如何排序？** | **优先级（Priority）** + **激活序号（ActivationOrder）** | `Priority` 每帧实时读取（可静态分层配置，也可由玩法在运行时动态更新；框架自身从不改写）；同优先级由 `ActivationOrder` 确定性决胜（序号大者赢）。 |
 
 ### 单驻留契约（Single Residency）
 
@@ -39,7 +39,7 @@ OCF 把业务中容易混为一谈的三个问题拆成三条正交机制：
 
 ### 确定性选举（`Priority DESC → ActivationOrder DESC`）
 
-每个 `AOCFManager` 使用单调递增序号 `NextActivationOrder` 而非墙钟时间戳。无论是首次注册还是重新 Engage，都具备回放与帧同步下的完全确定性。
+每个 `AOCFManager` 使用单调递增序号 `NextActivationOrder` 而非墙钟时间戳。首次注册与从玩法待机重新 Engage 时都会刷新 `ActivationOrder`（仅修改 `Priority` 不会重盖序号），保证同优先级决胜在回放与帧同步下具备完全确定性。
 
 ---
 

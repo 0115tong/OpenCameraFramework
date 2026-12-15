@@ -133,7 +133,7 @@ public:
 	// Three separate gameplay facts, three mechanisms:
 	//   - the camera EXISTS               : registration (the host's lifecycle: BeginPlay / EndPlay);
 	//   - it COMPETES for the frame now   : this axis (StandDown / Engage + HasGameplayReason);
-	//   - how it RANKS among competitors  : Priority (authored configuration) + ActivationOrder (engage recency).
+	//   - how it RANKS among competitors  : Priority (read live every frame; static or dynamic) + ActivationOrder (registration / engage recency).
 	// Unregistration stays pure lifecycle. A stood-down Claim remains registered, is never electable, and what it
 	// costs meanwhile is the explicit StandbyMode choice below.
 	//
@@ -192,6 +192,11 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Identity")
 	FGameplayTag ClaimIdentityTag;
 
+	// Election primary key, read live every frame during CollectProposals (higher wins; runtime writes take
+	// effect on the next arbitration and trigger normal TransitionPolicy blending on a Winner change). The
+	// framework itself never modifies Priority. Note: lowering Priority alone keeps the Claim engaged (still
+	// evaluated every frame and electable if nothing higher competes), and writing Priority does NOT restamp
+	// ActivationOrder (equal-Priority ties still resolve by registration / last-Engage order).
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Identity")
 	int32 Priority = 0;
 

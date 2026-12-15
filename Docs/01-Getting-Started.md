@@ -109,7 +109,7 @@ ThirdPersonClaim->MemberShotClass = UMyThirdPersonShot::StaticClass();
 
 ## Step 4: Add a Second Camera Mode (e.g. Aim)
 
-Instead of unregistering the main camera or mutating priorities at runtime, add a second Claim with a higher static `Priority` that starts stood down under a named reason:
+To add an on-demand mode like shoulder aim while keeping it at zero idle evaluation cost (`Cold` standby), add a second Claim with a higher `Priority` (`120 > 100`) that starts stood down under a named reason (you can also adjust `Priority` dynamically at runtime when scoring competing active cameras — see [03 — Claims & Lifecycle](03-Claims-and-Lifecycle.md#2-priority--tie-breaking)):
 
 - **Priority**: `120`
 - **Start Stood Down**: `true`

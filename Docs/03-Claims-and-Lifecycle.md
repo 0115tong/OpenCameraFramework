@@ -21,7 +21,28 @@
 
 ---
 
-## 2. Stand-Down / Engage Axis
+## 2. Priority & Tie-Breaking
+
+`UOCFCameraClaim::Priority` (`int32`, `EditAnywhere, BlueprintReadWrite`) is the primary election key among all engaged Claims:
+
+- **Live per-frame reading**: `AOCFManager::CollectProposals()` reads `Claim->Priority` live every frame, and `ElectWinner()` sorts proposals by **`Priority DESC → ActivationOrder DESC`**.
+- **Transitions are cause-agnostic**: Whenever the elected Winner changes — whether from a runtime `Priority` write, an `Engage` / `StandDown` call, registration/removal, or a Director change — `AOCFManager` runs the exact same `UOCFTransitionPolicyAsset` transition pipeline.
+- **Framework non-mutation invariant**: OCF itself never modifies a Claim's `Priority` (including during possession changes, standby transitions, or Director isolation). Gameplay is free to use fixed priority bands, dynamic runtime scoring, or a hybrid of both.
+
+### Choosing Between Dynamic `Priority` and `StandDown` / `Engage`
+
+Both runtime `Priority` updates and `StandDown` / `Engage` are valid, tested workflows, with two concrete behavioral differences to keep in mind:
+
+1. **Evaluation Cost & Eligibility (`Candidate` vs. `Standby`)**:
+   - Lowering `Priority` leaves the Claim in `EOCFCandidateStatus::Candidate`: it continues to evaluate its Shot pipeline every frame (requiring valid gameplay targets) and can still win if no higher-Priority Claim is currently engaged.
+   - Calling `StandDown(Reason)` puts the Claim on `EOCFCandidateStatus::Standby`: it is never electable, and in `Cold` mode (default) costs **zero** per-frame evaluations once any outgoing blend finishes.
+2. **Equal-Priority Tie-Breaking (`ActivationOrder`)**:
+   - Writing `Claim->Priority` does **not** restamp `ActivationOrder`. `ActivationOrder` is stamped on `RegisterClaim` and restamped only when re-engaging from a gameplay-caused standby (`Engage`).
+   - Consequently, if two engaged Claims end up at the **same** `Priority`, the tie breaks by registration / last-`Engage` recency — **not** by which Claim raised its `Priority` last.
+
+---
+
+## 3. Stand-Down / Engage Axis
 
 Once registered, a Claim is either **Engaged** (`EOCFCandidateStatus::Candidate` — evaluated and eligible to win) or on **Standby** (`EOCFCandidateStatus::Standby` — never eligible to win).
 
@@ -56,7 +77,7 @@ A virtual, side-effect-free predicate queried by `AOCFManager` before evaluation
 
 ---
 
-## 3. StandbyMode: `Cold` vs `Warm`
+## 4. StandbyMode: `Cold` vs `Warm`
 
 Authored per Claim via `EOCFStandbyMode StandbyMode` (default `Cold`):
 
@@ -71,7 +92,7 @@ Inspect live evaluation cost via `AOCFManager::GetParticipationStats()` (`FOCFPa
 
 ---
 
-## 4. Claim Callbacks & Input
+## 5. Claim Callbacks & Input
 
 ### BlueprintNativeEvent Callbacks
 
@@ -87,7 +108,7 @@ Inspect live evaluation cost via `AOCFManager::GetParticipationStats()` (`FOCFPa
 
 ---
 
-## 5. Built-In Claims Reference
+## 6. Built-In Claims Reference
 
 All built-in Claims are Blueprint-spawnable components under category `OCF`.
 

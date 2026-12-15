@@ -10,12 +10,12 @@
   <strong>语言</strong>：<a href="README.md">English</a> | <strong>简体中文</strong>
 </p>
 
-**OpenCameraFramework（OCF）** 是一个面向 Unreal Engine 的开源运行时相机框架，让步行探索、越肩瞄准、载具驾驶、固定区域机位与 Sequencer 过场在同一套规则下干净协作，告别散落各处的 `SetViewTarget` 与运行时改优先级的胶水代码。
+**OpenCameraFramework（OCF）** 是一个面向 Unreal Engine 的开源运行时相机框架，让步行探索、越肩瞄准、载具驾驶、固定区域机位与 Sequencer 过场在同一套确定性裁决管线下干净协作，告别散落各处的 `SetViewTarget` 抢镜胶水代码。
 
 ### 三个核心概念，极简上手
 
 1. **`AOCFManager`**（`APlayerCameraManager`）—— 在 `PlayerController` 上指定一次，每帧自动选出唯一获胜相机并执行过渡混合。
-2. **`UOCFCameraClaim`**（`UActorComponent`）—— 挂在角色、载具或区域 Actor 上，声明静态优先级 `Priority`，通过 **`Engage` / `StandDown`** 进出镜头竞争。
+2. **`UOCFCameraClaim`**（`UActorComponent`）—— 挂在角色、载具或区域 Actor 上注册为相机候选；`AOCFManager` 每帧按实时 `Priority` 裁决获胜者，并可通过 **`Engage` / `StandDown`** 控制参与状态与待机开销（`Cold` / `Warm`）。
 3. **`UOCFShot`**（`UObject` / `BP_OCF*Shot` 预设）—— 可复用的相机求解配置（**Pose → Noise → Finalize** 三段管线 + 防穿墙等 **Extensions**）。
 
 ```cpp
@@ -33,7 +33,7 @@ AimClaim->bStartStoodDown = true;
 AimClaim->StartStandDownReason = TEXT("NotAiming");
 AimClaim->MemberShotClass = UMyAimShot::StaticClass();
 
-// 3. 切换相机模式 —— 无需注销组件，也无需在运行时修改 Priority
+// 3. 通过 Engage / StandDown 控制是否参与竞争（也可在运行时动态驱动 Priority —— 详见 Docs/zh-CN/03）
 void AMyCharacter::StartAim() { AimClaim->Engage(TEXT("NotAiming")); }
 void AMyCharacter::StopAim()  { AimClaim->StandDown(TEXT("NotAiming")); }
 ```
@@ -54,9 +54,9 @@ void AMyCharacter::StopAim()  { AimClaim->StandDown(TEXT("NotAiming")); }
 ## 核心能力
 
 - **C++ 与 Blueprint 双栈开箱即用**：内置 6 类可挂载 Claim 组件、9 套已装配好的 `BP_OCF*Shot` 蓝图预设，Shot / Solver / Extension 支持面板内 `EditInlineNew` 装配；无需修改引擎源码。
-- **静态优先级 + 具名原因集合控制**：
-  - Claim 默认随宿主生命周期自动注册（`bAutoRegisterOnBeginPlay = true`），Pawn 类 Claim 默认仅在被本地玩家附身时激活（`bStandDownUnlessLocallyPossessed = true`）。
-  - 多个独立玩法系统通过**具名原因集合**（`StandDown("MenuOpen")`、`StandDown("NotAiming")`）协同压制而互不覆盖，并可按相机特性选择 **`Cold`**（零待机开销）或 **`Warm`**（后台持续热跟踪）。
+- **实时优先级裁决 + 具名原因待机控制**：
+  - `AOCFManager` 每帧实时读取 `Priority` 裁决（同时支持固定优先级分层与运行时动态优先级评分，取舍详见 [03 — Claim 与生命周期](Docs/zh-CN/03-Claims-and-Lifecycle.md#2-优先级priority与平局决胜)）；Claim 默认随宿主生命周期自动注册（`bAutoRegisterOnBeginPlay = true`），Pawn 类 Claim 默认仅在被本地玩家附身时激活（`bStandDownUnlessLocallyPossessed = true`）。
+  - 多个独立玩法系统通过**具名原因集合**（`StandDown("MenuOpen")`、`StandDown("NotAiming")`）协同控制待机而互不覆盖，并可按相机特性选择 **`Cold`**（零待机开销）或 **`Warm`**（后台持续热跟踪）。
 - **集中式过渡表与导演模式**：
   - 所有跨相机混合时长与曲线收拢在 `UOCFTransitionPolicyAsset` 一处配置。
   - 通过 `UOCFDirectorAsset` 一键将普通玩法相机隔离进待机（如切入赛事转播、观战、拍照模式），退出后自动恢复。
@@ -74,11 +74,11 @@ void AMyCharacter::StopAim()  { AimClaim->StandDown(TEXT("NotAiming")); }
 |---|---|---|
 | [01 — 快速开始](Docs/zh-CN/01-Getting-Started.md) | 安装方式、Manager 配置、5 分钟跑通首个相机（蓝图 & C++） | [Getting Started](Docs/01-Getting-Started.md) |
 | [02 — 架构与设计理念](Docs/zh-CN/02-Architecture.md) | Claim 与 Shot 分层、三轴模型、管线通道矩阵、PostProcess 三分法 | [Architecture](Docs/02-Architecture.md) |
-| [03 — Claim 与生命周期](Docs/zh-CN/03-Claims-and-Lifecycle.md) | 注册、具名原因集合 `StandDown`/`Engage`、StandbyMode、6 个内置 Claim | [Claims & Lifecycle](Docs/03-Claims-and-Lifecycle.md) |
+| [03 — Claim 与生命周期](Docs/zh-CN/03-Claims-and-Lifecycle.md) | 注册、`Priority` 与平局决胜、具名原因集合 `StandDown`/`Engage`、StandbyMode、6 个内置 Claim | [Claims & Lifecycle](Docs/03-Claims-and-Lifecycle.md) |
 | [04 — Shot、Solver 与 Extension](Docs/zh-CN/04-Shots-Solvers-Extensions.md) | 内置 Shot/Solver/Extension 参考、Data Traits、编写自定义求解器 | [Shots, Solvers & Extensions](Docs/04-Shots-Solvers-Extensions.md) |
 | [05 — 过渡、导演模式与外部接管](Docs/zh-CN/05-Transitions-Directors-Takeover.md) | TransitionPolicy 规则匹配、BlendHints、Director 隔离、Sequencer 与主动接管 | [Transitions, Directors & Takeover](Docs/05-Transitions-Directors-Takeover.md) |
 | [06 — 编辑器、调试与测试](Docs/zh-CN/06-Editor-Debugging-Testing.md) | 编辑器校验、`showdebug OCF` 与 `DiagnoseClaim`、144 项测试、FAQ | [Editor, Debugging & Testing](Docs/06-Editor-Debugging-Testing.md) |
-| [07 — 实际项目接入指南与开发规范](Docs/zh-CN/07-Integration-Guide.md) | 静态优先级分层表、Cold/Warm 性能预算、上下车交接与常见反模式 | [Integration Guide](Docs/07-Integration-Guide.md) |
+| [07 — 实际项目接入指南与开发规范](Docs/zh-CN/07-Integration-Guide.md) | 优先级分层与动态优先级取舍、Cold/Warm 性能预算、上下车交接与常见避坑 | [Integration Guide](Docs/07-Integration-Guide.md) |
 
 ---
 

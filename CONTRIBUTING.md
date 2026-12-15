@@ -24,7 +24,7 @@ Before modifying `OCFRuntime` or `OCFEditor`, please review [02 — Architecture
 3. **Three Orthogonal Axes**:
    - **Registration** follows actor / streaming-level lifetime (`BeginPlay` / `EndPlay`) and enforces the single-residency gate.
    - **Participation** uses named-reason set `StandDown(Reason)` / `Engage(Reason)`, `HasGameplayReason()`, `StandbyMode` (`Cold` / `Warm`), and `UOCFDirectorAsset`.
-   - **Ranking** uses static authored `Priority` + deterministic per-Manager monotonic `ActivationOrder` (never wall-clock timestamps).
+   - **Ranking** reads `Priority` live every frame (the framework itself never writes to a Claim's `Priority`) and breaks ties via deterministic per-Manager monotonic `ActivationOrder` (never wall-clock timestamps).
 4. **Fixed Shot Pipeline & Channel Safety**:
    - Keep `Pose → Noise → Finalize` stage ordering and structural channel rollback (active in Shipping builds too).
    - Keep `PostProcessBlends` zero-copy move-isolated outside `Pose` and `Finalize`.

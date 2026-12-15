@@ -10,12 +10,12 @@
   <strong>Language</strong>: <strong>English</strong> | <a href="README.zh-CN.md">简体中文</a>
 </p>
 
-**OpenCameraFramework (OCF)** is an open-source runtime camera framework for Unreal Engine that lets exploration, aim, vehicle, trigger-zone, and cutscene cameras coexist cleanly without `SetViewTarget` spaghetti or runtime priority mutation.
+**OpenCameraFramework (OCF)** is an open-source runtime camera framework for Unreal Engine that lets exploration, aim, vehicle, trigger-zone, and cutscene cameras coexist cleanly under one deterministic arbitration pipeline — without scattered `SetViewTarget` glue code.
 
 ### Three Concepts, Minimal Wiring
 
 1. **`AOCFManager`** (`APlayerCameraManager`) — Set once on your `PlayerController`; elects one winning camera per frame and blends transitions.
-2. **`UOCFCameraClaim`** (`UActorComponent`) — Drop onto any Character, Vehicle, or Trigger Actor to declare *who* wants the camera, at *what static `Priority`*, and toggle competition via **`Engage` / `StandDown`**.
+2. **`UOCFCameraClaim`** (`UActorComponent`) — Drop onto any Character, Vehicle, or Trigger Actor to register a camera candidate; `AOCFManager` arbitrates live `Priority` every frame, while **`Engage` / `StandDown`** gates participation and idle cost (`Cold` / `Warm`).
 3. **`UOCFShot`** (`UObject` / `BP_OCF*Shot` preset) — Reusable camera rig (**Pose → Noise → Finalize** + **Extensions** like sphere-sweep Deoccluder).
 
 ```cpp
@@ -33,7 +33,7 @@ AimClaim->bStartStoodDown = true;
 AimClaim->StartStandDownReason = TEXT("NotAiming");
 AimClaim->MemberShotClass = UMyAimShot::StaticClass();
 
-// 3. Toggle modes without unregistering or mutating Priority
+// 3. Toggle participation via Engage / StandDown (or drive Priority dynamically at runtime — see Docs/03)
 void AMyCharacter::StartAim() { AimClaim->Engage(TEXT("NotAiming")); }
 void AMyCharacter::StopAim()  { AimClaim->StandDown(TEXT("NotAiming")); }
 ```
@@ -54,9 +54,9 @@ In **Blueprint**, the workflow is identical: set `Player Camera Manager Class` t
 ## Key Capabilities
 
 - **C++ & Blueprint Ready**: Spawnable Claim components, `EditInlineNew` Shots/Solvers/Extensions, ready-made `BP_OCF*Shot` presets, and zero engine source modifications.
-- **No Priority Mutation or Residency Churn**:
-  - Claims auto-register for their host actor's lifetime (`bAutoRegisterOnBeginPlay = true`) and pawn Claims automatically track local possession (`bStandDownUnlessLocallyPossessed = true`).
-  - Independent gameplay systems compose via a **named reason set** (`StandDown("MenuOpen")`, `StandDown("NotAiming")`), with explicit **`Cold`** (zero idle CPU cost) or **`Warm`** (live background tracking) standby.
+- **Live Priority Arbitration & Zero-Cost Standby**:
+  - `AOCFManager` reads `Priority` live every frame — supporting both fixed priority bands and runtime dynamic scoring (see [03 — Claims & Lifecycle](Docs/03-Claims-and-Lifecycle.md#2-priority--tie-breaking)) — while Claims auto-register for their host actor's lifetime (`bAutoRegisterOnBeginPlay = true`) and pawn Claims automatically track local possession (`bStandDownUnlessLocallyPossessed = true`).
+  - Independent gameplay systems compose standby holds via a **named reason set** (`StandDown("MenuOpen")`, `StandDown("NotAiming")`), with explicit **`Cold`** (zero idle CPU cost) or **`Warm`** (live background tracking) standby.
 - **Centralized Blends & Director Modes**:
   - Author all cross-Claim transition times and curves once in a `UOCFTransitionPolicyAsset`.
   - Isolate entire camera groups (e.g. Broadcast, Spectator, Photo Mode) via `UOCFDirectorAsset` without unregistering gameplay cameras.
@@ -74,11 +74,11 @@ In **Blueprint**, the workflow is identical: set `Player Camera Manager Class` t
 |---|---|---|
 | [01 — Getting Started](Docs/01-Getting-Started.md) | Installation, Manager setup, first camera in 5 minutes (BP & C++) | [快速开始](Docs/zh-CN/01-Getting-Started.md) |
 | [02 — Architecture & Design](Docs/02-Architecture.md) | Claim vs Shot separation, three-axis model, pipeline channels, PP boundary | [架构与设计理念](Docs/zh-CN/02-Architecture.md) |
-| [03 — Claims & Lifecycle](Docs/03-Claims-and-Lifecycle.md) | Registration, named-reason `StandDown`/`Engage`, StandbyMode, 6 built-in Claims | [Claim 与生命周期](Docs/zh-CN/03-Claims-and-Lifecycle.md) |
+| [03 — Claims & Lifecycle](Docs/03-Claims-and-Lifecycle.md) | Registration, Priority & tie-breaking, named-reason `StandDown`/`Engage`, StandbyMode, 6 built-in Claims | [Claim 与生命周期](Docs/zh-CN/03-Claims-and-Lifecycle.md) |
 | [04 — Shots, Solvers & Extensions](Docs/04-Shots-Solvers-Extensions.md) | Built-in Shots/Solvers/Extensions, data traits, writing custom Solvers & Extensions | [Shot、Solver 与 Extension](Docs/zh-CN/04-Shots-Solvers-Extensions.md) |
 | [05 — Transitions, Directors & Takeover](Docs/05-Transitions-Directors-Takeover.md) | Transition policy rules, BlendHints, Director modes, Sequencer & external takeover | [过渡、导演模式与外部接管](Docs/zh-CN/05-Transitions-Directors-Takeover.md) |
 | [06 — Editor, Debugging & Testing](Docs/06-Editor-Debugging-Testing.md) | Editor validation, `showdebug OCF` & `DiagnoseClaim`, 144 tests, Beta notes & FAQ | [编辑器、调试与测试](Docs/zh-CN/06-Editor-Debugging-Testing.md) |
-| [07 — Integration Guide & Best Practices](Docs/07-Integration-Guide.md) | Priority bands, Cold/Warm budgeting, multi-pawn handoffs, anti-patterns | [实际项目接入指南](Docs/zh-CN/07-Integration-Guide.md) |
+| [07 — Integration Guide & Best Practices](Docs/07-Integration-Guide.md) | Priority bands & dynamic priority trade-offs, Cold/Warm budgeting, multi-pawn handoffs, anti-patterns | [实际项目接入指南](Docs/zh-CN/07-Integration-Guide.md) |
 
 ---
 

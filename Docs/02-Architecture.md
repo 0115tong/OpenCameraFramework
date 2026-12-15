@@ -13,7 +13,7 @@ Most camera frameworks conflate *who wants the camera* with *how the camera is c
 | Layer | Base Class | Responsibility |
 |---|---|---|
 | **Arbitration Hub** | `AOCFManager` (`APlayerCameraManager`) | Holds the resident Candidate set of Claims, updates participation, collects one Proposal per Claim, elects one Winner per frame, runs Claim-to-Claim blends, writes final POV + cached post-process, and handles external takeover. |
-| **Camera Intent** | `UOCFCameraClaim` (`UActorComponent`) | The Manager's **only** Candidate unit. Owns `ClaimIdentityTag`, static `Priority`, `ActivationOrder`, `CandidateStatus`, `RequiredDirectorModeTag`, `StandbyMode`, `BlendPolicy`, and frame input (`AddAimInput` / `AddImpulse`). Drives one or more member Shots and collapses them into **at most one `FOCFProposal` per frame**. |
+| **Camera Intent** | `UOCFCameraClaim` (`UActorComponent`) | The Manager's **only** Candidate unit. Owns `ClaimIdentityTag`, live-evaluated `Priority`, `ActivationOrder`, `CandidateStatus`, `RequiredDirectorModeTag`, `StandbyMode`, `BlendPolicy`, and frame input (`AddAimInput` / `AddImpulse`). Drives one or more member Shots and collapses them into **at most one `FOCFProposal` per frame**. |
 | **Camera Expression** | `UOCFShot` (`UObject`) | A pure solve leaf. Owns `ShotIdentityTag`, lens defaults (`DefaultFOV`, `DefaultAspectRatio`, `DefaultProjectionMode`, etc.), and the fixed **Pose → Noise → Finalize** solver pipeline plus `Extensions`. Never registered directly with `AOCFManager`. |
 
 ### Authoring Boundary (C++ vs Blueprint)
@@ -31,7 +31,7 @@ OCF separates three gameplay facts that are commonly tangled together:
 |---|---|---|
 | **Does this camera exist?** | **Registration** (`bAutoRegisterOnBeginPlay`, `RegisterWithManager` / `UnregisterFromManager` / `SelfEvict`) | Follows host actor lifetime (`BeginPlay` → `EndPlay`). |
 | **Does it compete for the frame right now?** | **Participation** (`StandDown(Reason)` / `Engage(Reason)`, `bStandDownUnlessLocallyPossessed`, `HasGameplayReason()`, `UOCFDirectorAsset`) | Dynamic runtime gameplay state. |
-| **How does it rank among competitors?** | **Priority** + **ActivationOrder** | `Priority` is authored configuration; ties break deterministically by `ActivationOrder` (higher wins). |
+| **How does it rank among competitors?** | **Priority** + **ActivationOrder** | `Priority` is read live every frame (authored statically or updated dynamically by gameplay; OCF itself never modifies it); ties break deterministically by `ActivationOrder` (higher wins). |
 
 ### Single-Residency Contract
 
@@ -39,7 +39,7 @@ A `UOCFCameraClaim` can reside in **at most one `AOCFManager`** from `RegisterCl
 
 ### Deterministic Election (`Priority DESC → ActivationOrder DESC`)
 
-Every `AOCFManager` maintains a monotonic serial (`NextActivationOrder`) instead of wall-clock timestamps. Engaging or registering stamps `ActivationOrder`, making camera tie-breaking reproducible across replays and lockstep simulations.
+Every `AOCFManager` maintains a monotonic serial (`NextActivationOrder`) instead of wall-clock timestamps. Registering (and re-engaging after a gameplay standby; mutating `Priority` does not restamp) stamps `ActivationOrder`, making camera tie-breaking reproducible across replays and lockstep simulations.
 
 ---
 

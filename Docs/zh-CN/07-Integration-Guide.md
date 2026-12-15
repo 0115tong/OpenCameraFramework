@@ -16,10 +16,10 @@
 2. **是否竞争 = `StandDown` / `Engage`（含内置附身响应）**
    - 所有临时相机模式（瞄准、驾驶舱、对话特写、触发区域、转播模式）一律使用 `Engage(Reason)` 与 `StandDown(Reason)` 控制。
    - 始终推荐使用具名 `FName`（如 `StandDown(TEXT("NotAiming"))`、`StandDown(TEXT("InventoryOpen"))`，搭配 `bStartStoodDown = true` 时同步指定 `StartStandDownReason`）。原因采用**同名幂等的集合语义**（`AddUnique` / `Remove`），各系统独立加锁解锁、互不覆盖。
-3. **竞争排序 = 静态优先级分层（`Priority`）**
-   - `Priority` 只在 C++ 构造函数或蓝图 Class Defaults 中静态配置一次。**禁止在运行时改写 `Priority` 来切换相机。**
+3. **竞争排序 = 实时优先级裁决（`Priority`）**
+   - `AOCFManager` 每帧实时读取 `Priority`（既支持固定优先级分层，也支持运行时动态算分；框架自身从不改写 `Priority`）。需注意：仅压低 `Priority` 的 Claim 仍每帧求值且不会重盖平局 `ActivationOrder`——若需将闲置相机挂起省去开销，请搭配 `StandDown` / `Engage`（详见 [03 — Claim 与生命周期](03-Claims-and-Lifecycle.md#2-优先级priority与平局决胜)）。
 
-### 推荐的静态优先级分层表
+### 参考优先级分层表
 
 建议在项目中维护唯一一份优先级分层常量表或 DataTable：
 
@@ -100,7 +100,7 @@ OCF 从不在 `Possess()` 时自动迁移或驱逐 Claim。标准做法如下：
 
 | 反模式 | 为什么会出问题 | 正确做法 |
 |---|---|---|
-| 运行时改写 `Claim->Priority` 来开关相机 | 混淆了“排序”与“开关”；掩盖了待机求值开销；极易遗留优先级脏状态 | 保持 `Priority` 静态配置；用 `StandDown(Reason)` / `Engage(Reason)` 控制参与 |
+| 仅靠压低 `Claim->Priority` 期望让闲置相机停止求值 | 低优先级 Claim 仍处于 `Candidate` 状态：每帧继续求值（且要求目标数据有效）、无更高候选时仍会当选，且改 `Priority` 不会重盖平局 `ActivationOrder` | 活跃候选间的动态权重用 `Priority`；需要让相机退出竞争或进入 `Cold` 零开销待机时搭配 `StandDown(Reason)` / `Engage(Reason)` |
 | 每次瞄准或切驾驶舱都反复 Register / Unregister | 不必要的驻留抖动；破坏待机策略语义 | 保持 `bAutoRegisterOnBeginPlay = true`，用 `StandDown` / `Engage` 切换 |
 | 直接把裸 `UOCF*Shot` C++ 类填进 `MemberShotClass` | C++ Shot 基类 `PoseSolver` 为空，编辑器数据校验会拦截报错 | 指定 `BP_OCF*Shot` 预设或自定义已装配 `PoseSolver` 的子类 |
 | 把几十辆停放载具或远处区域相机都设为 `Warm` | 白白浪费每帧 CPU 求值 | 默认保持 `Cold`，仅极少数需要热交接的主相机开启 `Warm` |

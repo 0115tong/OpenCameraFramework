@@ -21,7 +21,28 @@
 
 ---
 
-## 2. StandDown / Engage 参与轴
+## 2. 优先级（Priority）与平局决胜
+
+`UOCFCameraClaim::Priority`（`int32`，`EditAnywhere, BlueprintReadWrite`）是所有参与竞争的 Claim 之间的首要裁决键：
+
+- **每帧实时读取**：`AOCFManager::CollectProposals()` 每帧实时读取 `Claim->Priority`，`ElectWinner()` 按 **`Priority DESC → ActivationOrder DESC`** 选出当帧 Winner。
+- **过渡与切换原因无关**：只要当帧 Winner 发生变化——无论是运行时修改了 `Priority`、调用了 `Engage` / `StandDown`、新注册/注销，还是切换了 Director——`AOCFManager` 都会走完全一致的 `UOCFTransitionPolicyAsset` 过渡混合管线。
+- **框架不改写不变量**：OCF 框架自身（含内置附身响应、待机切换与 Director 隔离）从不改写 `Claim->Priority`。项目可自由采用固定优先级分层、运行时动态算分，或两者结合。
+
+### 动态修改 `Priority` 与 `StandDown` / `Engage` 的两项真实取舍
+
+运行时改 `Priority` 与 `StandDown` / `Engage` 都是经过自动化测试覆盖的合法用法，两者在底层行为上有两处明确差异：
+
+1. **求值开销与参选资格（`Candidate` vs `Standby`）**：
+   - 仅压低 `Priority` 的 Claim 仍处于 `EOCFCandidateStatus::Candidate` 状态：每帧继续执行 Shot 管线求值（要求目标数据有效），且当没有更高优先级的候选时仍会当选。
+   - 调用 `StandDown(Reason)` 会将 Claim 置入 `EOCFCandidateStatus::Standby`：绝不当选，且在默认的 `Cold` 待机模式下（离场混合结束后）**每帧零求值开销**。
+2. **同优先级平局决胜（`ActivationOrder`）**：
+   - 修改 `Claim->Priority` **不会**重盖 `ActivationOrder`。`ActivationOrder` 仅在首次注册（`RegisterClaim`）以及从玩法待机重新恢复（`Engage`）时刷新。
+   - 因此，若两个处于竞争态的 Claim 最终具有**相同**的 `Priority`，平局按“注册或上次 `Engage` 的先后”决胜，**而非**“谁最后抬高 `Priority` 谁赢”。
+
+---
+
+## 3. StandDown / Engage 参与轴
 
 已注册的 Claim 在每帧处于以下两种状态之一：**参与竞争**（`EOCFCandidateStatus::Candidate`，会被求值并可当选 Winner）或 **待机**（`EOCFCandidateStatus::Standby`，绝不当选）。
 
@@ -56,7 +77,7 @@ TArray<FName> Held = Claim->GetStandDownReasons();
 
 ---
 
-## 3. 待机模式：`Cold` vs `Warm`
+## 4. 待机模式：`Cold` vs `Warm`
 
 通过 `EOCFStandbyMode StandbyMode` 在每个 Claim 上独立配置（默认 `Cold`）：
 
@@ -71,7 +92,7 @@ TArray<FName> Held = Claim->GetStandDownReasons();
 
 ---
 
-## 4. 回调事件与输入转发
+## 5. 回调事件与输入转发
 
 ### BlueprintNativeEvent 回调
 
@@ -87,7 +108,7 @@ TArray<FName> Held = Claim->GetStandDownReasons();
 
 ---
 
-## 5. 内置 Claim 参考表
+## 6. 内置 Claim 参考表
 
 所有内置 Claim 均支持在蓝图中直接添加（分类 `OCF`）。
 
