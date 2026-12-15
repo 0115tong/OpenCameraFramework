@@ -1,0 +1,50 @@
+{
+	"FileVersion": 3,
+	"Version": 1,
+	"VersionName": "1.0",
+	"FriendlyName": "OpenCameraFramework",
+	"Description": "An open camera framework plugin for Unreal Engine. Provides a unified runtime for multiple camera shot sources with proposal-based arbitration.",
+	"Category": "Camera",
+	"CreatedBy": "OpenCameraFramework Contributors",
+	"CreatedByURL": "https://github.com/0115tong/OpenCameraFramework",
+	"DocsURL": "https://github.com/0115tong/OpenCameraFramework/tree/main/Docs",
+	"MarketplaceURL": "",
+	"SupportURL": "https://github.com/0115tong/OpenCameraFramework/issues",
+	"EngineVersion": "5.5.0",
+	"EnabledByDefault": true,
+	"CanContainContent": true,
+	"IsBetaVersion": true,
+	"Plugins": [
+		{
+			"Name": "DataValidation",
+			"Enabled": true
+		}
+	],
+	"Modules": [
+		{
+			"Name": "OCFRuntime",
+			"Type": "Runtime",
+			"LoadingPhase": "Default",
+			"PlatformAllowList": [ "Win64", "Mac", "Linux" ]
+		},
+		{
+			"Name": "OCFEditor",
+			"Type": "Editor",
+			"LoadingPhase": "Default",
+			"PlatformAllowList": [ "Win64", "Mac", "Linux" ]
+		},
+		{
+			"Name": "OCFRuntimeTests",
+			"Type": "Runtime",
+			"LoadingPhase": "Default",
+			"TargetConfigurationDenyList": [ "Test", "Shipping" ],
+			"PlatformAllowList": [ "Win64", "Mac", "Linux" ]
+		},
+		{
+			"Name": "OCFEditorTests",
+			"Type": "Editor",
+			"LoadingPhase": "Default",
+			"PlatformAllowList": [ "Win64", "Mac", "Linux" ]
+		}
+	]
+}

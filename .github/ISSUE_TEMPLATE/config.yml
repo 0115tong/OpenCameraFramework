@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Plugin Documentation (English)
+    url: https://github.com/0115tong/OpenCameraFramework/tree/main/Docs
+    about: Getting Started, Architecture, Claims, Shots/Solvers, Transitions, Debugging, and Integration Best Practices.
+  - name: 插件架构与实战文档（简体中文）
+    url: https://github.com/0115tong/OpenCameraFramework/tree/main/Docs/zh-CN
+    about: 完整中文入门、架构设计理念、三轴控制与实际项目接入规范文档。

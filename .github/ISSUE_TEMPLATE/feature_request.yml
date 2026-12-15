@@ -1,0 +1,39 @@
+name: Feature Request
+description: Propose a new Claim, Shot, Solver, Extension, editor tool, or architecture improvement.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Suggest an improvement or new capability for OpenCameraFramework.
+        也欢迎直接用中文描述你的需求与使用场景。
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Architectural Layer
+      options:
+        - Arbitration / AOCFManager
+        - Claim / Lifecycle / Participation (StandDown & Engage)
+        - Shot / Solver / Extension / Data Traits
+        - Transitions / Director / External Takeover
+        - View-Bound PostProcess
+        - Editor Validation & Debugging (L0-L3)
+        - Documentation / Showcase Example
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Camera Use Case / Problem Statement
+      description: What gameplay or production camera scenario are you trying to solve?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Design or API
+      description: Describe how you envision this fitting into OCF's Claim / Shot / Manager boundaries.

@@ -1,0 +1,59 @@
+name: Bug Report
+description: Report a bug in OpenCameraFramework (runtime, editor validation, presets, or showcase).
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug! Please fill out the details below so we can reproduce it cleanly.
+        也欢迎直接用中文填写。
+
+  - type: dropdown
+    id: installation
+    attributes:
+      label: Installation / Context
+      options:
+        - Git Submodule / Clone (standalone plugin)
+        - Manual copy / Download ZIP
+        - OCF_Showcase Example Project (GitHub Release ZIP)
+    validations:
+      required: true
+
+  - type: input
+    id: ue-version
+    attributes:
+      label: Unreal Engine Version & Platform
+      placeholder: "e.g., UE 5.5.4, Win64 (Development Editor / Shipping)"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: authoring
+    attributes:
+      label: Authoring Context
+      options:
+        - C++
+        - Blueprint
+        - Both C++ and Blueprint
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Description & Steps to Reproduce
+      description: What happened vs. what you expected? Please include minimal reproduction steps.
+      placeholder: |
+        1. Attach UOCFThirdPersonClaim with ...
+        2. Call StandDown() / Possess() / SetActiveDirector() ...
+        3. Observe ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant Logs / showdebug OCF Output
+      description: Include `LogOpenCamera` lines, `showdebug OCF` state (`ocf.Debug.Candidates 1`), or crash callstack if available.
+      render: text

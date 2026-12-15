@@ -1,0 +1,12 @@
+# Text files: normalized line endings
+* text=auto
+
+# Unreal binary assets: stored as regular Git objects, not Git LFS. The plugin's
+# assets total only a few KB, and submodule users should not need Git LFS.
+# "-filter" also overrides the LFS rule in the example project's root .gitattributes.
+*.uasset -filter binary
+*.umap -filter binary
+
+# Images
+*.png binary
+*.jpg binary

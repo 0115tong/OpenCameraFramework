@@ -1,0 +1,29 @@
+# Unreal Engine generated files
+Binaries/
+Intermediate/
+Saved/
+DerivedDataCache/
+
+# IDE and local machine files
+.vs/
+.vscode/
+.idea/
+*.sln
+*.suo
+*.user
+*.userosscache
+*.sdf
+*.opensdf
+*.VC.db
+*.VC.opendb
+
+# Logs and temporary files
+*.log
+*.tmp
+*.temp
+
+# Local assistant/tooling state
+.claude/
+
+# Local Obsidian workspace state
+Docs/.obsidian/workspace.json
